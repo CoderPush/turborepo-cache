@@ -126,7 +126,7 @@ func TestHealthzAndStatus(t *testing.T) {
 	if status != http.StatusUnauthorized {
 		t.Fatalf("status without token %d %s", status, body)
 	}
-	status, _, body = call(t, env.srv.URL, http.MethodGet, "/v8/artifacts/status?teamId=team_123&slug=xyz", mainToken, nil, nil)
+	status, _, body = call(t, env.srv.URL, http.MethodGet, "/v8/artifacts/status?teamId=team_123&slug=acme", mainToken, nil, nil)
 	if status != http.StatusOK {
 		t.Fatalf("status %d %s", status, body)
 	}
@@ -146,7 +146,7 @@ func TestHealthzAndStatus(t *testing.T) {
 func TestPutGetHeadRoundTrip(t *testing.T) {
 	env := newEnv(t, Options{MaxBytes: -1, RequireTag: true})
 	payload := []byte("gzip-tarball-bytes")
-	path := "/v8/artifacts/" + hashOK + "?teamId=team_123&slug=xyz"
+	path := "/v8/artifacts/" + hashOK + "?teamId=team_123&slug=acme"
 	status, _, body := call(t, env.srv.URL, http.MethodPut, path, mainToken, payload, signed(map[string]string{
 		"x-artifact-sha":        "abcdef",
 		"x-artifact-dirty-hash": "aabbcc",
@@ -360,7 +360,7 @@ func TestAreas(t *testing.T) {
 
 func TestQueryAndEvents(t *testing.T) {
 	env := newEnv(t, Options{MaxBytes: -1, RequireTag: true})
-	path := "/v8/artifacts/" + hashOK + "?slug=xyz"
+	path := "/v8/artifacts/" + hashOK + "?slug=acme"
 	status, _, body := call(t, env.srv.URL, http.MethodPut, path, mainToken, []byte("payload"), signed(map[string]string{
 		"x-artifact-sha": "abc123",
 	}))
@@ -368,7 +368,7 @@ func TestQueryAndEvents(t *testing.T) {
 		t.Fatalf("put %d %s", status, body)
 	}
 	query := []byte(`{"hashes":["` + hashOK + `","deadbeef","` + hashOK + `"]}`)
-	status, _, body = call(t, env.srv.URL, http.MethodPost, "/v8/artifacts?teamId=team_9&slug=xyz", sharedToken, query, map[string]string{"Content-Type": "application/json"})
+	status, _, body = call(t, env.srv.URL, http.MethodPost, "/v8/artifacts?teamId=team_9&slug=acme", sharedToken, query, map[string]string{"Content-Type": "application/json"})
 	if status != http.StatusOK {
 		t.Fatalf("query %d %s", status, body)
 	}
@@ -409,7 +409,7 @@ func TestQueryAndEvents(t *testing.T) {
 	}
 
 	events := []byte(`[{"sessionId":"s","source":"REMOTE","event":"HIT","hash":"` + hashOK + `","duration":15}]`)
-	status, _, body = call(t, env.srv.URL, http.MethodPost, "/v8/artifacts/events?slug=xyz", mainToken, events, nil)
+	status, _, body = call(t, env.srv.URL, http.MethodPost, "/v8/artifacts/events?slug=acme", mainToken, events, nil)
 	if status != http.StatusOK {
 		t.Fatalf("events %d %s", status, body)
 	}

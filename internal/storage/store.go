@@ -1,9 +1,9 @@
 // Package storage is the artifact backend interface.
 //
 // Keys are "<area>/<hash>". AreaMain is the trusted cache. AreaShared is the
-// cache for pull requests and agents: those clients write only AreaShared and
-// read AreaShared with a fallback to AreaMain. The HTTP layer enforces that
-// rule; a backend stores each area independently.
+// cache for pull requests and other untrusted clients. Those clients write
+// only AreaShared and read AreaShared with a fallback to AreaMain. The HTTP
+// layer enforces that rule; a backend stores each area independently.
 //
 // Object bytes are the layout documented on WriteObject. A later S3-compatible
 // backend (AWS S3 or Cloudflare R2) can implement Store by signing requests
