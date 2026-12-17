@@ -1,10 +1,10 @@
 // Package auth maps bearer tokens onto cache roles.
 //
 // The main token reads and writes the main area. The shared token, for pull
-// requests and agents, writes the shared area and reads shared with a fallback
-// to main. Tokens are compared as SHA-256 digests with crypto/subtle so the
-// comparison does not stop early on a mismatch and does not depend on the
-// token length.
+// requests and other untrusted clients, writes the shared area and reads
+// shared with a fallback to main. Tokens are compared as SHA-256 digests with
+// crypto/subtle so the comparison does not stop early on a mismatch and does
+// not depend on the token length.
 package auth
 
 import (

@@ -4,6 +4,7 @@ package main
 import (
 	"context"
 	"errors"
+	"flag"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -18,7 +19,21 @@ import (
 	"github.com/CoderPush/turborepo-cache/internal/storage/disk"
 )
 
+// version is set by -ldflags "-X main.version=<tag>".
+// Release builds pass the git tag. Other builds stay "dev".
+var version = "dev"
+
 func main() {
+	showVersion := flag.Bool("version", false, "print version and exit")
+	flag.Parse()
+	if flag.NArg() != 0 {
+		fmt.Fprintf(os.Stderr, "turborepo-cache: unexpected arguments\n")
+		os.Exit(2)
+	}
+	if *showVersion {
+		fmt.Printf("turborepo-cache %s\n", version)
+		return
+	}
 	if err := run(); err != nil {
 		fmt.Fprintf(os.Stderr, "turborepo-cache: %v\n", err)
 		os.Exit(1)
@@ -26,11 +41,13 @@ func main() {
 }
 
 func run() error {
+	log := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+	log.Info("startup", "version", version)
+
 	cfg, err := config.Load()
 	if err != nil {
 		return err
 	}
-	log := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 	authn, err := auth.New(cfg.MainToken, cfg.SharedToken)
 	if err != nil {
 		return err
@@ -62,7 +79,7 @@ func run() error {
 	}
 	errCh := make(chan error, 1)
 	go func() {
-		log.Info("listen", "addr", cfg.Addr, "dir", cfg.Dir, "requireTag", cfg.RequireTag, "maxBytes", cfg.MaxBytes)
+		log.Info("listen", "addr", cfg.Addr, "dir", cfg.Dir, "requireTag", cfg.RequireTag, "maxBytes", cfg.MaxBytes, "version", version)
 		errCh <- srv.ListenAndServe()
 	}()
 
