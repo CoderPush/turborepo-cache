@@ -1,0 +1,4 @@
+/dist/
+/data/
+/turborepo-cache
+*.out
