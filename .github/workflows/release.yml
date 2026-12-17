@@ -1,0 +1,86 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: publish static binaries
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      - name: Build static binaries
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME}"
+          case "$version" in
+            v[0-9A-Za-z]*) ;;
+            *)
+              echo "tag must be a version like v1.2.3, got: ${version}" >&2
+              exit 1
+              ;;
+          esac
+          safe=$(printf '%s' "$version" | tr -cd '0-9A-Za-z._-')
+          if [ "$safe" != "$version" ]; then
+            echo "tag contains characters that cannot be injected into -ldflags: ${version}" >&2
+            exit 1
+          fi
+          case "$version" in
+            *..*)
+              echo "tag must not contain ..: ${version}" >&2
+              exit 1
+              ;;
+          esac
+          mkdir -p dist
+          for arch in amd64 arm64; do
+            echo "building linux/${arch} ${version}"
+            GOOS=linux GOARCH="$arch" go build \
+              -trimpath \
+              -ldflags "-s -w -X main.version=${version}" \
+              -o "dist/turborepo-cache-linux-${arch}" \
+              ./cmd/turborepo-cache
+            file "dist/turborepo-cache-linux-${arch}"
+            file "dist/turborepo-cache-linux-${arch}" | grep -q 'statically linked'
+            case "$arch" in
+              amd64) file "dist/turborepo-cache-linux-${arch}" | grep -q 'x86-64' ;;
+              arm64) file "dist/turborepo-cache-linux-${arch}" | grep -q 'aarch64' ;;
+            esac
+          done
+          got=$(./dist/turborepo-cache-linux-amd64 --version)
+          if [ "$got" != "turborepo-cache ${version}" ]; then
+            echo "binary version ${got} does not match tag ${version}" >&2
+            exit 1
+          fi
+          (
+            cd dist
+            sha256sum turborepo-cache-linux-amd64 turborepo-cache-linux-arm64 > SHA256SUMS
+            sha256sum -c SHA256SUMS
+          )
+
+      - name: Create GitHub Release
+        env:
+          # github.token is this workflow's GITHUB_TOKEN. gh is preinstalled.
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME}"
+          gh release create "$version" \
+            --title "$version" \
+            --notes "Static linux binaries for ${version}. Assets: turborepo-cache-linux-amd64, turborepo-cache-linux-arm64, SHA256SUMS. Verify with sha256sum -c SHA256SUMS. Install with deploy/install.sh ${version}." \
+            dist/turborepo-cache-linux-amd64 \
+            dist/turborepo-cache-linux-arm64 \
+            dist/SHA256SUMS
